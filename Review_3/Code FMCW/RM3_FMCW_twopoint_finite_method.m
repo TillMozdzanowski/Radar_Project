@@ -3,7 +3,7 @@ clc;
 close all;
 
 % Audio upload
-[y, Fs] = audioread('FMCW_range_test_akshai.m4a');
+[y, Fs] = audioread('../../../FMCW_range_test_akshai.m4a');
 disp(size(y))
 disp(Fs)
 data = y(:,1);

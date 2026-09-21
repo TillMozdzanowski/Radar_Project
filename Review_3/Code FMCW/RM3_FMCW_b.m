@@ -1,5 +1,5 @@
 % Audio upload
-[y, Fs] = audioread('FMCW_2Targets_AkshayandMicor.m4a');
+[y, Fs] = audioread('../../../FMCW_2Targets_AkshayandMicor.m4a');
 disp(size(y))
 disp(Fs)
 data = y(:,1);
