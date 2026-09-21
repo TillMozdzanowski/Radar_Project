@@ -1,0 +1,101 @@
+# =========================
+# Operating system files
+# =========================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+
+# =========================
+# Editor / IDE files
+# =========================
+
+# VS Code
+.vscode/
+
+# JetBrains
+.idea/
+
+# Temporary / backup files
+*~
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# =========================
+# MATLAB
+# =========================
+
+# Autosave files
+*.asv
+
+# MATLAB temporary files
+*.m~
+*.autosave
+
+# MATLAB code generation / caches
+codegen/
+slprj/
+*.slxc
+
+# =========================
+# Vivado / Xilinx
+# =========================
+
+.Xil/
+
+*.jou
+*.log
+*.str
+*.dmp
+
+*.cache/
+*.runs/
+*.sim/
+*.gen/
+*.hw/
+*.ip_user_files/
+
+# Generated simulation files
+xsim.dir/
+webtalk/
+webtalk_*.jou
+webtalk_*.log
+
+# =========================
+# Python
+# =========================
+
+__pycache__/
+*.py[cod]
+
+.venv/
+venv/
+env/
+
+# =========================
+# General build / output
+# =========================
+
+build/
+dist/
+out/
+
+# Logs
+*.log
+
+# =========================
+# Misc
+# =========================
+
+*.zip
+*.tar.gz
