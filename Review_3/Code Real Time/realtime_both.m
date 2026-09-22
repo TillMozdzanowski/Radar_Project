@@ -22,10 +22,11 @@ numChunksToProcess = 5;
 %   "CW"   -> CW velocity processing
 %   "FMCW" -> FMCW range processing
 %
-operatingMode = "FMCW";
+operatingMode = "CW";
 
 % Sound-card device
-deviceName = "Default";
+%deviceName = "Default";
+deviceName = "USB Advanced Audio Device";
 
 % CW velocity plot limits
 velocityYMin = 0;
