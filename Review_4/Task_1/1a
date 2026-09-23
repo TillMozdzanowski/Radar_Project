@@ -1,0 +1,7 @@
+Computation time (Fs = 50 kHz, N = 250): 3.837 s
+
+Computation time (Fs = 250 kHz, N = 1250): 49.647 s
+
+N^2 increase because computation increases in z_range, because higher Rmax;
+ 5 times more pixels
+and in time domain as well -> matrix grows with N squared

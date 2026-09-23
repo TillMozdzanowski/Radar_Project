@@ -1,0 +1,23 @@
+Computation time (Fs = 50 kHz, N = 250): 3.885 s
+
+Computation time (Fs = 50 kHz, N = 250): 11.462 s
+
+in theory should be x(2)^2=4. since more radar positions operations and 
+correlating each pixel with twice as many radar position
+
+
+
+Cross range resolution better because double the length. 
+-> longer aperture
+
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 1: 0.104 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 2: 0.204 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 3: 0.307 m
+
+Cross-range resolution (x_min = -6.000 m, x_max = 5.992 m) for target 1: 0.052 m
+Cross-range resolution (x_min = -6.000 m, x_max = 5.992 m) for target 2: 0.102 m
+Cross-range resolution (x_min = -6.000 m, x_max = 5.992 m) for target 3: 0.154 m
+
+Target 1 (≈10 m) improved from 0.104 m to 0.052 m — a factor of 2.  
+Target 2 (≈20 m): improved from 0.204 m to 0.102 m — a factor of 2.  
+Target 3 (≈30 m): improved from 0.307 m to 0.154 m — apprx a factor of 2.
