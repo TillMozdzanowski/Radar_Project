@@ -1,0 +1,19 @@
+increasing distance (z) of target 2 and 3. 
+
+z = (10 20 30)
+
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 1: 0.104 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 2: 0.204 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 3: 0.307 m
+
+
+z = (10 50 90)
+
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 1: 0.104 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 2: 0.510 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 3: 0.919 m
+
+
+Target 1 stays at 10 m: resolution remains 0.104 m — factor 1 (unchanged).  
+Target 2 moves from 20 m to 50 m: resolution worsens from 0.204 m to 0.510 m — factor 2.5.  
+Target 3 moves from 30 m to 90 m: resolution worsens from 0.307 m to 0.919 m — factor ≈3.

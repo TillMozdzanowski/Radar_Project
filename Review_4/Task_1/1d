@@ -1,0 +1,32 @@
+changing frequency band
+
+delta_f: 2.4-2.5 GHz:
+
+Computation time (Fs = 50 kHz, N = 250): 3.865 s
+
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 1: 0.104 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 2: 0.510 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 3: 0.919 m 
+
+Rmax: 187.370 s
+
+
+
+delta_f: 5.4-5.5 GHz:
+
+Computation time (Fs = 50 kHz, N = 250): 13.460 s
+
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 1: 0.047 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 2: 0.229 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 3: 0.413 m
+
+Rmax: 187.370 s
+
+
+The centre frequency rises from 2.45 GHz to 5.45 GHz while bandwidth stays 100 MHz.
+The shorter wavelength improves all cross-range resolutions by about 2.22×: 0.104→0.047 m, 0.510→0.229 m, and 0.919→0.413 m.
+
+Computation time rises from 3.865 s to 13.460 s (about 3.5×) because lambda/2 spacing is smaller,
+creating more radar positions along the same 6 m rail.
+
+R_max stays 187.370 m because Fs, Tp, and bandwidth are unchanged
