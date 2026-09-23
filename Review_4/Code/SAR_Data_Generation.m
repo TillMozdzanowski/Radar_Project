@@ -30,7 +30,7 @@ n_targets = length(x_pos); % Total number of targets
 Tot_x = length(xp); % Total number of x positions/measurements
 Tot_y = length(yp); % Total number of y positions/measurements
 
-SAR_Data_Time_Domain = zeros(Tot_x,Tot_y,N);
+SAR_Data_Time_Domain = zeros(Tot_x,Tot_y,N); %gives us IF function for each of our Radar positions and for each upchirp time instant
 
 for nt = 1:n_targets
     for m = 1:length(xp)
