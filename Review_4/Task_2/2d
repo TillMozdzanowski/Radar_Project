@@ -1,0 +1,27 @@
+Band 2.4-2.5GHz:
+Computation time (Fs = 250 kHz, N = 1250): 0.015 s
+
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 1: 0.104 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 2: 0.510 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 3: 0.919 m
+
+Rmax = 218.519 m
+
+Band 5.4-5.5GHz:
+Computation time (Fs = 250 kHz, N = 1250): 0.025 s
+
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 1: 0.047 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 2: 0.229 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 3: 0.413 m
+
+Rmax = 112.704 m
+
+Centre frequency increases from 2.45 GHz to 5.45 GHz. Wavelength becomes smaller.
+
+Smaller wavelength means smaller lambda/2 spacing. Therefore, more radar positions are used on the same rail.
+Computation time increases from 0.015 s to 0.025 s.
+
+Cross-range resolution improves by about factor 2.2 for all targets. For example, target 1 improves from 0.104 m to 0.047 m.
+
+In this RMA result, R_max decreases from 218.519 m to 112.704 m. The higher frequency changes the k_z range
+after Stolt interpolation, which changes the calculated RMA range axis.

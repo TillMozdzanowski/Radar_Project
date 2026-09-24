@@ -1,0 +1,18 @@
+short rail: Computation time (Fs = 250 kHz, N = 1250): 0.018 s
+
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 1: 0.104 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 2: 0.204 m
+Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 3: 0.307 m
+
+long rail: Computation time (Fs = 250 kHz, N = 1250): 0.026 s
+
+Cross-range resolution (x_min = -6.000 m, x_max = 5.992 m) for target 1: 0.052 m
+Cross-range resolution (x_min = -6.000 m, x_max = 5.992 m) for target 2: 0.102 m
+Cross-range resolution (x_min = -6.000 m, x_max = 5.992 m) for target 3: 0.154 m
+
+Rail length doubles from 6 m to 12 m. Therefore, we have about twice as many radar positions.
+
+Computation time increases from 0.018 s to 0.026 s. The increase is small because the computation time is very short
+ and MATLAB overhead has an influence.
+
+Cross-range resolution improves by factor 2 for all targets, because rail length doubles.

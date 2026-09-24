@@ -1,0 +1,8 @@
+Computation time (Fs = 50 kHz, N = 250): 0.013 s
+
+Computation time (Fs = 250 kHz, N = 1250): 0.016 s
+
+only grows linearly and at low N, other computations dominate such as for example interpolation
+FFT is approx NlogN
+
+here the comp time doesnt differ too much due to small N and matlab overhead dominating

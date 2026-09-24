@@ -8,7 +8,7 @@ Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 1: 0.104 m
 Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 2: 0.510 m
 Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 3: 0.919 m 
 
-Rmax: 187.370 s
+Rmax: 187.370 m
 
 
 
@@ -20,7 +20,7 @@ Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 1: 0.047 m
 Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 2: 0.229 m
 Cross-range resolution (x_min = -3.000 m, x_max = 2.996 m) for target 3: 0.413 m
 
-Rmax: 187.370 s
+Rmax: 187.370 m
 
 
 The centre frequency rises from 2.45 GHz to 5.45 GHz while bandwidth stays 100 MHz.
