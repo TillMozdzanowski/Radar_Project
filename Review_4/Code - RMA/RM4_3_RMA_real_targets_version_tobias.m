@@ -4,7 +4,7 @@ close all;
 
 % Audio upload
 %[y, Fs] = audioread('../../../Recording_SAR/SAR_final_measurement.m4a');
-[y, Fs] = audioread('../../../Recording_SAR/SAR_NEW_TEST_File.m4a');
+[y, Fs] = audioread('../../../Recording_SAR/SAR_NEW_TEST_File.mp4');
 disp(size(y));
 disp(Fs);
 data = y(:,1);
