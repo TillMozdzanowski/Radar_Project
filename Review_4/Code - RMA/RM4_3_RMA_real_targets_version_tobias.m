@@ -1,0 +1,482 @@
+clear;
+clc;
+close all;
+
+% Audio upload
+[y, Fs] = audioread('../../../Recording_SAR/SAR_final_measurement.m4a');
+disp(size(y));
+disp(Fs);
+data = y(:,1);
+sync = y(:,2);
+sync_amplitude_threshold = 0.02; % Separates sync activity from noise
+
+% Use only an initial section while developing and debugging the algorithm.
+analysis_duration = inf; % [s]; set to Inf to use the full recording
+num_analysis_samples = min(length(data), round(analysis_duration * Fs));
+data = data(1:num_analysis_samples);
+sync = sync(1:num_analysis_samples);
+%% Diagnostic: Inspect the two recorded audio channels
+recording_time = (0:length(data)-1) / Fs;
+max_plot_samples = 50000;
+plot_stride = max(1, ceil(length(data) / max_plot_samples));
+plot_indices = 1:plot_stride:length(data);
+
+figure('Name', 'Raw sync channel');
+plot(recording_time(plot_indices), sync(plot_indices));
+yline(sync_amplitude_threshold, '--r', 'Active threshold');
+yline(-sync_amplitude_threshold, '--r');
+grid on;
+ylabel('Sync amplitude');
+xlabel('Time (s)');
+title('Raw sync channel');
+%{
+figure('Name', 'Raw radar-backscatter channel');
+plot(recording_time(plot_indices), data(plot_indices));
+grid on;
+xlabel('Time (s)');
+ylabel('Radar backscatter amplitude');
+title('Raw radar-backscatter channel');
+%}
+%Params
+f_start = 2.4e9;
+f_stop  = 2.5e9;
+
+fc = (f_start + f_stop) / 2;    % Centre frequency (Hz)
+BW = f_stop - f_start;          % Radar bandwidth (Hz)
+
+c = 299792458;  
+
+lambda   = c / fc;
+
+Tp = 5e-3;
+
+threshold = 0;
+sync_pulse = sync > threshold; % Step 3: create logical sync signal
+
+%% Step 3 correction: Separate pause detection from upchirp detection
+pause_threshold = 0.02;
+envelope_window = 50e-3; % [s], suppresses short isolated sync spikes
+envelope_samples = max(1, round(envelope_window * Fs));
+sync_envelope = movmean(abs(sync), envelope_samples);
+is_sync_active = sync_envelope >= pause_threshold;
+
+% Reject short high-amplitude switching transients; keep only sustained
+% active blocks that can contain radar measurements.
+min_active_block_duration = 1; % [s]
+min_active_block_samples = round(min_active_block_duration * Fs);
+active_edges = diff([false; is_sync_active; false]);
+active_start = find(active_edges == 1);
+active_end = find(active_edges == -1) - 1;
+is_long_active_block = ...
+    (active_end - active_start + 1) >= min_active_block_samples;
+is_sync_active_clean = false(size(is_sync_active));
+for block_index = find(is_long_active_block).'
+    is_sync_active_clean(active_start(block_index):active_end(block_index)) = true;
+end
+is_sync_active = is_sync_active_clean;
+is_pause = ~is_sync_active;
+
+% Diagnostic: verify the envelope-based pause and active-block detection.
+
+figure('Name', 'Sync classification check');
+subplot(3, 1, 1);
+plot(recording_time(plot_indices), sync(plot_indices));
+hold on;
+yline(pause_threshold, '--r');
+yline(-pause_threshold, '--r');
+grid on;
+ylabel('Raw sync');
+title('Raw sync: red = pause threshold');
+
+subplot(3, 1, 2);
+stairs(recording_time(plot_indices), double(is_pause(plot_indices)));
+ylim([-0.1, 1.1]);
+grid on;
+ylabel('is\_pause');
+
+subplot(3, 1, 3);
+stairs(recording_time(plot_indices), double(is_sync_active(plot_indices)));
+ylim([0, 1.1]);
+grid on;
+xlabel('Time (s)');
+ylabel('is\_sync\_active');
+title('Confirmed sync-active blocks');
+
+% Inspect one active block at native resolution before detecting chirp starts.
+sync_zoom_start = 28; % [s]
+sync_zoom_duration = 1; % [s]
+zoom_start_sample = max(1, round(sync_zoom_start * Fs) + 1);
+zoom_end_sample = min(length(sync), ...
+    round((sync_zoom_start + sync_zoom_duration) * Fs));
+zoom_indices = zoom_start_sample:zoom_end_sample;
+fine_envelope = movmean(abs(sync(zoom_indices)), max(1, round(1e-3 * Fs)));
+
+figure('Name', 'Native-resolution sync zoom');
+subplot(2, 1, 1);
+plot(recording_time(zoom_indices), sync(zoom_indices));
+grid on;
+ylabel('Raw sync');
+title('Raw sync inside one confirmed active block');
+
+subplot(2, 1, 2);
+plot(recording_time(zoom_indices), fine_envelope);
+hold on;
+yline(pause_threshold, '--r', 'Pause threshold');
+grid on;
+xlabel('Time (s)');
+ylabel('1 ms envelope');
+
+%% Step 4: Split the recording into rail-position segments
+Trp = 500e-3;                        % Pulse repetition time [s]
+num_positions = 91;                  % Number of rail positions (must be odd)
+position_spacing = 0.06;             % Measured rail spacing [m]
+
+% An odd position count keeps one radar position at the rail centre.
+assert(mod(num_positions, 2) == 1, ...
+    'num_positions must be odd.');
+rail_length = (num_positions - 1) * position_spacing; % Effective rail length [m]
+
+% A long sync-off interval separates two rail positions.
+min_position_gap = 3;               % Minimum quiet pause duration [s]
+min_gap_samples = round(min_position_gap * Fs);
+sync_off = is_pause;
+sync_off_edges = diff([false; sync_off; false]); %append false at start and end of sync_off, diff gives 1 for rising edge -1 for falling edge of sync_off
+gap_start = find(sync_off_edges == 1); %falling edge of sync_pulse
+gap_end = find(sync_off_edges == -1) - 1; %rising edge of sync_pulse
+is_position_gap = (gap_end - gap_start + 1) >= min_gap_samples; %vector element 1 if index gap is bigger than min_gap_samples
+gap_start = gap_start(is_position_gap); %they now only contain the long gap indices
+gap_end = gap_end(is_position_gap);
+
+% Each position begins after one long gap and ends at the following gap.
+position_start = gap_end + 1;
+position_end = [gap_start(2:end) - 1; length(data)]; %last position ends just when data ends
+num_positions_available = length(position_start);
+
+if num_positions > num_positions_available
+    warning(['Requested %d rail positions, but only %d long sync-off ' ...
+        'periods were found. Using all available positions.'], ...
+        num_positions, num_positions_available);
+end
+
+num_positions_found = min(num_positions, num_positions_available);
+position_start = position_start(1:num_positions_found);
+position_end = position_end(1:num_positions_found);
+
+fprintf(['Requested rail positions: %d | Long sync-off periods found: %d ' ...
+    '| Positions used: %d\n'], ...
+    num_positions, num_positions_available, num_positions_found);
+
+%% Step 5: Extract, equalise, and integrate upchirps per rail position
+% The rising sync edge marks the beginning of one upchirp.
+guard_duration = 1; % [s], ignore settling time after a new rail position
+guard_samples = round(guard_duration * Fs);
+upchirp_length_samples = round(Tp * Fs);
+min_edge_distance = round(0.75 * Tp * Fs);
+
+% Use hysteresis rather than a zero crossing: noise or a rounded ramp can
+% cross zero at a different point from one cycle to the next. A new pulse
+% is armed only after the sync falls below -0.3, and starts at +0.3.
+sync_low_threshold = -0.3;
+sync_high_threshold = 0.3;
+upchirp_starts = [];
+is_armed = false;
+for sample_index = 1:length(sync)
+    if sync(sample_index) <= sync_low_threshold
+        is_armed = true;
+    elseif is_armed && sync(sample_index) >= sync_high_threshold
+        upchirp_starts(end+1, 1) = sample_index;
+        is_armed = false;
+    end
+end
+upchirp_starts = upchirp_starts(is_sync_active(upchirp_starts));
+
+% Reject any extra threshold crossings caused by short switching spikes.
+upchirp_starts = upchirp_starts([true; ...
+    diff(upchirp_starts) >= min_edge_distance]);
+
+if length(upchirp_starts) > 1
+    measured_chirp_period = median(diff(upchirp_starts)) / Fs;
+    fprintf('Measured rising-edge repetition period: %.3f ms\n', ...
+        measured_chirp_period * 1e3);
+end
+
+upchirp_starts_per_position = cell(num_positions_found, 1); %cell can hold anything, these cells will hold all upchirp starts for each position
+upchirp_ends_per_position = cell(num_positions_found, 1);
+all_upchirp_lengths = []; %starts empty vector
+
+for position_index = 1:num_positions_found %loop over all rail positions
+    usable_start = position_start(position_index) + guard_samples;
+    last_valid_start = position_end(position_index) - upchirp_length_samples + 1;
+
+    if usable_start <= last_valid_start
+        current_starts = upchirp_starts(upchirp_starts >= usable_start & ...
+            upchirp_starts <= last_valid_start);
+    else
+        current_starts = [];
+    end
+    current_ends = current_starts + upchirp_length_samples - 1;
+
+    upchirp_starts_per_position{position_index} = current_starts;
+    upchirp_ends_per_position{position_index} = current_ends;
+    all_upchirp_lengths = [all_upchirp_lengths; ...
+        current_ends - current_starts + 1];
+end
+
+assert(~isempty(all_upchirp_lengths), ...
+    'No upchirps were found after applying the Trp guard band.');
+
+% The modal length checks the detected pulses; use the known radar value
+% N = Fs*Tp for the common upchirp length, as in the lecture method.
+N_measured = mode(all_upchirp_lengths); %just to check
+N = round(Fs * Tp);
+if N_measured ~= N
+    warning('Measured modal upchirp length is %d samples; Fs*Tp gives %d.', ...
+        N_measured, N);
+end
+upchirps_per_position = cell(num_positions_found, 1); %Creates a cell array with one cell per rail position. Each cell will contain all individual, equal-length upchirps from that position.
+DataMatrix = zeros(num_positions_found, N); %creates the datamatrix which will have positions in rows and averaged upchirp in columns
+%so far we have the empty data matrix, the empty upchirps_per_pos cell and
+%we have a matrix all_upchirp_lengths containing all upchirps
+
+for position_index = 1:num_positions_found
+    current_starts = upchirp_starts_per_position{position_index}; %all starts of valid upchirps in this particular pos
+    current_ends = upchirp_ends_per_position{position_index};
+    num_upchirps = length(current_starts);
+    current_upchirps = zeros(num_upchirps, N); %matrix containing upchirps per position with common length N
+
+    for upchirp_index = 1:num_upchirps
+        upchirp = data(current_starts(upchirp_index):current_ends(upchirp_index)); %just take whole upchirp
+        samples_to_copy = min(length(upchirp), N); %samples to put into matrix current_upchirps
+        current_upchirps(upchirp_index, 1:samples_to_copy) = ...
+            upchirp(1:samples_to_copy); %fills current_upchirps matrix
+        % Remaining entries remain zero when this upchirp is shorter than N.
+    end
+
+    upchirps_per_position{position_index} = current_upchirps;
+
+    % Coherent integration: average corresponding samples across repeated
+    % upchirps at this one rail position.
+    if num_upchirps > 0
+        DataMatrix(position_index, :) = mean(current_upchirps, 1); %in this position, mean all the current upchirps along rows -> meaning we reduce it to being one upchirp
+    end
+end
+
+fprintf('Modal upchirp length N: %d samples\n', N);
+
+%% Debug check 1: Verify upchirp alignment at one rail position
+% Every red marker must lie on the rising sync edge.
+debug_position_index = 1;
+debug_duration = 0.25; % [s], short enough to see individual chirps
+debug_start = position_start(debug_position_index) + guard_samples;
+debug_end = min(position_end(debug_position_index), ...
+    debug_start + round(debug_duration * Fs));
+debug_indices = debug_start:debug_end;
+debug_upchirp_starts = upchirp_starts_per_position{debug_position_index};
+debug_upchirp_starts = debug_upchirp_starts( ...
+    debug_upchirp_starts >= debug_start & debug_upchirp_starts <= debug_end);
+
+fprintf('Debug position %d: %d integrated upchirps total; %d shown.\n', ...
+    debug_position_index, ...
+    size(upchirps_per_position{debug_position_index}, 1), ...
+    length(debug_upchirp_starts));
+
+figure('Name', 'Debug: selected upchirp starts');
+subplot(2, 1, 1);
+plot(recording_time(debug_indices), sync(debug_indices));
+hold on;
+plot(recording_time(debug_upchirp_starts), sync(debug_upchirp_starts), ...
+    'ro', 'MarkerFaceColor', 'r');
+grid on;
+ylabel('Sync amplitude');
+title('Red markers: selected rising-edge starts of 5 ms upchirps');
+
+subplot(2, 1, 2);
+plot(recording_time(debug_indices), data(debug_indices));
+hold on;
+plot(recording_time(debug_upchirp_starts), data(debug_upchirp_starts), ...
+    'ro', 'MarkerFaceColor', 'r');
+grid on;
+xlabel('Time (s)');
+ylabel('Radar backscatter');
+title('Same selected starts in the radar-data channel');
+
+%% Debug check 2: Range profile before RMA processing
+% A correct extracted upchirp should show meaningful beat-frequency peaks
+% before any cross-range FFT or Stolt interpolation is performed.
+debug_fast_time_spectrum = fft(DataMatrix, [], 2);
+debug_positive_bins = 1:(N/2);
+debug_beat_frequency = (debug_positive_bins - 1) * Fs / N;
+debug_range_axis = c * debug_beat_frequency / (2 * (BW / Tp));
+debug_range_profile = mean(abs( ...
+    debug_fast_time_spectrum(:, debug_positive_bins)), 1);
+
+figure('Name', 'Debug: range profile before RMA');
+plot(debug_range_axis, 20 * log10(debug_range_profile / ...
+    max(debug_range_profile)));
+grid on;
+xlim([0, 30]);
+ylim([-50, 0]);
+xlabel('Estimated range (m)');
+ylabel('Relative magnitude (dB)');
+title('Average fast-time range profile before RMA');
+%% Step 6: Convert each real IF signal into its analytic signal
+% Dimension 2 is fast time/upchirp (the columns). The Hilbert transform therefore
+% operates independently on every rail-position row.
+DataMatrix_frequency = fft(DataMatrix, [], 2);
+H = N / 2;
+positive_frequency_data = DataMatrix_frequency(:, 1:H);
+DataMatrix = ifft(positive_frequency_data, [], 2);
+DataMatrix(isnan(DataMatrix)) = 1e-30;
+% The retained H columns come from the positive-frequency FFT bins.
+%abs(DataMatrix)    % amplitude
+%angle(DataMatrix)  % phase 
+% s_analytic(t) = s(t) + H(s(t))*j
+%% Step 7: Apply a Hann window in fast time
+% The row window reduces spectral leakage before the later FFT operations.
+window = hann(H).';
+DataMatrix = DataMatrix .* window; %multiply it into each row (in total num_positions) rows
+%% Step 8: Define fast time and rail positions
+% Fast-time and cross-range axes, following the lecture convention.
+t = linspace(0, Tp, N/2);
+L = position_spacing * size(DataMatrix, 1);
+xp = linspace(-L/2, L/2, L/position_spacing);
+%% Step 9: Calculate the fast-time wavenumber vector
+kt = (2*pi*f_start/c) + (2*pi*BW/Tp) * (t/c); % f_0 is the chirp-start frequency
+
+%% Step 10: Plot phase across fast time and rail position
+figure;
+imagesc(kt, xp, angle(DataMatrix));
+axis xy;
+xlabel('k_t (rad/m)');
+ylabel('Radar position x_p (m)');
+title('Phase of Data Matrix');
+colorbar;
+%% Step 11: Symmetrically zero-pad in cross-range
+zpad = 2049;
+zero_rows = zeros(zpad, size(DataMatrix, 2));
+DataMatrix2 = [zero_rows; DataMatrix; zero_rows];
+
+%% Step 12: Update the padded rail length and positions
+L = position_spacing * size(DataMatrix2, 1);
+xp = linspace(-L/2, L/2, L/position_spacing);
+%% Step 13: Create the cross-range wavenumber vector
+delta_kx = 2*pi / (2 * max(xp));
+kx = delta_kx * (-(size(xp, 2)-1)/2 : (size(xp, 2)-1)/2);
+
+%% Step 14: Create the 2D cross-range wavenumber matrix
+kx_2D = repmat(kx.', [1, N/2]);
+
+%% Step 15: Create the 2D fast-time wavenumber matrix
+kt_2D = repmat(kt, [size(xp, 2), 1]);
+
+%% Step 16: Calculate the non-uniform downrange wavenumber matrix
+kz_2D = sqrt(4 * kt_2D.^2 - kx_2D.^2);
+
+%% Step 17: Create the uniform downrange wavenumber grid
+kz_1D_uni = linspace(min(min(kz_2D)), max(max(kz_2D)), ...
+    size(kz_2D, 2));
+kz_2D_uni = repmat(kz_1D_uni, [size(xp, 2), 1]);
+
+%% Step 18: Plot the non-uniform and uniform k-space sampling
+figure;
+scatter(kx_2D(1:10:end), kz_2D(1:10:end), 'o');
+hold on;
+scatter(kx_2D(1:10:end), kz_2D_uni(1:10:end), 'x');
+grid on;
+xlabel('k_x (rad/m)');
+ylabel('k_z (rad/m)');
+title('K-space sampling before and after uniform resampling');
+legend('Non-uniform k_z', 'Uniform k_z');
+
+%% Step 19: Perform the along-track FFT
+S_B = fftshift(fft(DataMatrix2, [], 1), 1);
+
+%% Step 20: Plot magnitude and phase after the along-track FFT
+figure;
+imagesc(kt, kx, 20 * log10(abs(S_B)));
+set(gca, 'YDir', 'reverse'); % Match the lecture: -k_x at the top.
+xlabel('k_t (rad/m)');
+ylabel('k_x (rad/m)');
+title('Magnitude after Along-Track FFT');
+colorbar;
+
+figure;
+imagesc(kt, kx, angle(S_B));
+set(gca, 'YDir', 'reverse'); % Match the lecture: -k_x at the top.
+xlabel('k_t (rad/m)');
+ylabel('k_x (rad/m)');
+title('Phase after Along-Track FFT');
+colorbar;
+
+%% Step 21: Perform Stolt interpolation onto the uniform k_z grid
+S_B2 = zeros(size(S_B));
+for x_index = 1:size(S_B, 1)
+    S_B2(x_index, :) = interp1( ...
+        kz_2D(x_index, :), S_B(x_index, :), kz_1D_uni);
+end
+S_B2(isnan(S_B2)) = 1e-30;
+
+%% Step 22: Plot the phase after Stolt interpolation
+figure;
+imagesc(kz_1D_uni, kx, angle(S_B2));
+set(gca, 'YDir', 'reverse');
+xlabel('k_z (rad/m)');
+ylabel('k_x (rad/m)');
+title('Phase After Stolt Interpolation');
+colorbar;
+
+%% Step 23: Perform the 2-D inverse FFT
+% IFFT along k_x (rows) returns to cross-range x; IFFT along k_z
+% (columns) returns to down-range z.
+ft_1 = ifft(S_B2, [], 1);
+ft_2 = ifft(ft_1, [], 2);
+
+%% Step 24: Rotate, flip, and truncate the final image region
+% Put down-range on the rows and cross-range on the columns, with the
+% desired left/right orientation.
+ft_2 = fliplr(rot90(ft_2, -1));
+
+% Convert the sampled k_z span to the associated down-range extent.
+delta_fz = c * (max(kz_1D_uni) - min(kz_1D_uni)) / (4*pi);
+Rmax = (N/2) * c / (2 * delta_fz);
+Rail_Rmax = size(ft_2, 2) * position_spacing;
+
+% Desired final-image limits: 1 m to Rmax/2 in down-range and
+% -10 m to 10 m in cross-range.
+d_range_1 = 1;
+d_range_2 = floor(Rmax / 2);
+c_range_1 = -10;
+c_range_2 = 10;
+
+% Convert physical limits into matrix indices and retain only that region.
+d_index_1 = ceil((size(ft_2, 1) / Rmax) * d_range_1);
+d_index_2 = ceil((size(ft_2, 1) / Rmax) * d_range_2);
+c_index_1 = ceil((size(ft_2, 2) / Rail_Rmax) * ...
+    (c_range_1 + Rail_Rmax / 2));
+c_index_2 = ceil((size(ft_2, 2) / Rail_Rmax) * ...
+    (c_range_2 + Rail_Rmax / 2));
+
+truncated_data_matrix = ft_2(d_index_1:d_index_2, c_index_1:c_index_2);
+
+%% Step 25: Create the down-range and cross-range image axes
+% Signed down-range convention used in the lecture RMA image.
+downrange = linspace(-d_range_1, -d_range_2, ...
+    size(truncated_data_matrix, 1));
+crossrange = linspace(c_range_1, c_range_2, ...
+    size(truncated_data_matrix, 2));
+
+%% Step 26: Apply range-amplitude correction
+% Each row has one down-range value. Its squared value is applied across
+% every cross-range column to compensate range-dependent spreading loss.
+truncated_data_matrix = truncated_data_matrix .* (abs(downrange.').^2);
+
+%% Step 27: Convert to dB and plot the final SAR image
+SAR_image_dB = 20 * log10(abs(truncated_data_matrix));
+
+figure;
+imagesc(crossrange, downrange, SAR_image_dB, ...
+    [max(max(SAR_image_dB)) - 25, max(max(SAR_image_dB))]);
+xlabel('Cross-range (m)');
+ylabel('Down-range (m)');
+title('Final SAR Image');
+colorbar;
