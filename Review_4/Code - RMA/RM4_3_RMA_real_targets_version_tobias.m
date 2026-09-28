@@ -3,8 +3,8 @@ clc;
 close all;
 
 % Audio upload
-%[y, Fs] = audioread('../../../Recording_SAR/SAR_final_measurement.m4a');
-[y, Fs] = audioread('../../../Recording_SAR/SAR_NEW_TEST_File.mp4');
+[y, Fs] = audioread('../../../Recording_SAR/SAR_final_measurement.m4a');
+%[y, Fs] = audioread('../../../Recording_SAR/SAR_NEW_TEST_File.m4a');
 disp(size(y));
 disp(Fs);
 data = y(:,1);
@@ -19,13 +19,14 @@ sync = sync(1:num_analysis_samples);
 %% Diagnostic: Inspect the two recorded audio channels
 recording_time = (0:length(data)-1) / Fs;
 max_plot_samples = 50000;
-plot_stride = max(1, ceil(length(data) / max_plot_samples));
+plot_stride = max(1, ceil(length(data) / max_plot_samples)); %just to not plot whole signal
 plot_indices = 1:plot_stride:length(data);
 
 figure('Name', 'Raw sync channel');
 plot(recording_time(plot_indices), sync(plot_indices));
-yline(sync_amplitude_threshold, '--r', 'Active threshold');
-yline(-sync_amplitude_threshold, '--r');
+%yline(sync_amplitude_threshold, '--r', 'Active threshold'); %to show
+%threshhold
+%yline(-sync_amplitude_threshold, '--r');
 grid on;
 ylabel('Sync amplitude');
 xlabel('Time (s)');
@@ -313,6 +314,15 @@ DataMatrix(isnan(DataMatrix)) = 1e-30;
 %abs(DataMatrix)    % amplitude
 %angle(DataMatrix)  % phase 
 % s_analytic(t) = s(t) + H(s(t))*j
+
+% The measured IF phase has the opposite rotation convention to the
+% reconstruction in this script. Conjugation keeps the amplitude and
+% reverses only the phase sign: angle(conj(s)) = -angle(s).
+conjugate_analytic_data = true;
+if conjugate_analytic_data
+    DataMatrix = conj(DataMatrix);
+end
+
 %% Step 7: Apply a Hann window in fast time
 % The row window reduces spectral leakage before the later FFT operations.
 window = hann(H).';
@@ -452,6 +462,11 @@ title('Red box: exact Step 24 region used for the final image');
 colorbar;
 
 truncated_data_matrix = ft_2(d_index_1:d_index_2, c_index_1:c_index_2);
+
+% Conjugation corrects the fast-time phase sign, but also reverses the
+% slow-time phase sign. Mirror only the final image columns to restore
+% the physical left/right cross-range orientation; do not transpose it.
+truncated_data_matrix = fliplr(truncated_data_matrix);
 
 %% Step 25: Create the down-range and cross-range image axes
 % Signed down-range convention used in the lecture RMA image.
