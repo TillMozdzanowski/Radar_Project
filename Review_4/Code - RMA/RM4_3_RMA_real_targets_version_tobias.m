@@ -3,7 +3,8 @@ clc;
 close all;
 
 % Audio upload
-[y, Fs] = audioread('../../../Recording_SAR/SAR_final_measurement.m4a');
+%[y, Fs] = audioread('../../../Recording_SAR/SAR_final_measurement.m4a');
+[y, Fs] = audioread('../../../Recording_SAR/SAR_NEW_TEST_File.m4a');
 disp(size(y));
 disp(Fs);
 data = y(:,1);
@@ -128,7 +129,7 @@ ylabel('1 ms envelope');
 
 %% Step 4: Split the recording into rail-position segments
 Trp = 500e-3;                        % Pulse repetition time [s]
-num_positions = 91;                  % Number of rail positions (must be odd)
+num_positions = 125;                  % Number of rail positions (must be odd)
 position_spacing = 0.06;             % Measured rail spacing [m]
 
 % An odd position count keeps one radar position at the rail centre.
@@ -300,25 +301,6 @@ xlabel('Time (s)');
 ylabel('Radar backscatter');
 title('Same selected starts in the radar-data channel');
 
-%% Debug check 2: Range profile before RMA processing
-% A correct extracted upchirp should show meaningful beat-frequency peaks
-% before any cross-range FFT or Stolt interpolation is performed.
-debug_fast_time_spectrum = fft(DataMatrix, [], 2);
-debug_positive_bins = 1:(N/2);
-debug_beat_frequency = (debug_positive_bins - 1) * Fs / N;
-debug_range_axis = c * debug_beat_frequency / (2 * (BW / Tp));
-debug_range_profile = mean(abs( ...
-    debug_fast_time_spectrum(:, debug_positive_bins)), 1);
-
-figure('Name', 'Debug: range profile before RMA');
-plot(debug_range_axis, 20 * log10(debug_range_profile / ...
-    max(debug_range_profile)));
-grid on;
-xlim([0, 30]);
-ylim([-50, 0]);
-xlabel('Estimated range (m)');
-ylabel('Relative magnitude (dB)');
-title('Average fast-time range profile before RMA');
 %% Step 6: Convert each real IF signal into its analytic signal
 % Dimension 2 is fast time/upchirp (the columns). The Hilbert transform therefore
 % operates independently on every rail-position row.
@@ -346,7 +328,8 @@ kt = (2*pi*f_start/c) + (2*pi*BW/Tp) * (t/c); % f_0 is the chirp-start frequency
 %% Step 10: Plot phase across fast time and rail position
 figure;
 imagesc(kt, xp, angle(DataMatrix));
-axis xy;
+set(gca, 'YDir', 'reverse'); % -3 m at the top, +3 m at the bottom.
+%ylim([-3, 3]);
 xlabel('k_t (rad/m)');
 ylabel('Radar position x_p (m)');
 title('Phase of Data Matrix');
@@ -379,9 +362,9 @@ kz_2D_uni = repmat(kz_1D_uni, [size(xp, 2), 1]);
 
 %% Step 18: Plot the non-uniform and uniform k-space sampling
 figure;
-scatter(kx_2D(1:10:end), kz_2D(1:10:end), 'o');
-hold on;
 scatter(kx_2D(1:10:end), kz_2D_uni(1:10:end), 'x');
+hold on;
+scatter(kx_2D(1:10:end), kz_2D(1:10:end), 'o');
 grid on;
 xlabel('k_x (rad/m)');
 ylabel('k_z (rad/m)');
@@ -398,6 +381,7 @@ set(gca, 'YDir', 'reverse'); % Match the lecture: -k_x at the top.
 xlabel('k_t (rad/m)');
 ylabel('k_x (rad/m)');
 title('Magnitude after Along-Track FFT');
+clim([-20, 20]);
 colorbar;
 
 figure;
@@ -431,30 +415,41 @@ colorbar;
 ft_1 = ifft(S_B2, [], 1);
 ft_2 = ifft(ft_1, [], 2);
 
-%% Step 24: Rotate, flip, and truncate the final image region
-% Put down-range on the rows and cross-range on the columns, with the
-% desired left/right orientation.
-ft_2 = fliplr(rot90(ft_2, -1));
-
-% Convert the sampled k_z span to the associated down-range extent.
+%% Step 24: Flip, rotate, create indices, and truncate
+% This is the lecture order: calculate the physical extents before the
+% rotation, then rotate -90 degrees and flip left/right.
 delta_fz = c * (max(kz_1D_uni) - min(kz_1D_uni)) / (4*pi);
 Rmax = (N/2) * c / (2 * delta_fz);
-Rail_Rmax = size(ft_2, 2) * position_spacing;
+Rail_Rmax = size(ft_2, 1) * position_spacing;
 
-% Desired final-image limits: 1 m to Rmax/2 in down-range and
-% -10 m to 10 m in cross-range.
 d_range_1 = 1;
 d_range_2 = floor(Rmax / 2);
 c_range_1 = -10;
 c_range_2 = 10;
 
-% Convert physical limits into matrix indices and retain only that region.
+ft_2 = fliplr(rot90(ft_2, -1));
+
 d_index_1 = ceil((size(ft_2, 1) / Rmax) * d_range_1);
 d_index_2 = ceil((size(ft_2, 1) / Rmax) * d_range_2);
 c_index_1 = ceil((size(ft_2, 2) / Rail_Rmax) * ...
-    (c_range_1 + Rail_Rmax / 2));
+    (c_range_1 + (Rail_Rmax / 2)));
 c_index_2 = ceil((size(ft_2, 2) / Rail_Rmax) * ...
-    (c_range_2 + Rail_Rmax / 2));
+    (c_range_2 + (Rail_Rmax / 2)));
+
+% Diagnostic only: the red rectangle is exactly the region selected below.
+% Cropping can choose a wrong region, but cannot change values inside it.
+figure('Name', 'Debug: Step 24 crop selection');
+ft_2_dB = 20 * log10(abs(ft_2) / max(abs(ft_2(:))));
+imagesc(ft_2_dB);
+set(gca, 'YDir', 'reverse');
+hold on;
+rectangle('Position', [c_index_1, d_index_1, ...
+    c_index_2 - c_index_1, d_index_2 - d_index_1], ...
+    'EdgeColor', 'r', 'LineWidth', 2);
+xlabel('Cross-range sample index after rotation');
+ylabel('Down-range sample index after rotation');
+title('Red box: exact Step 24 region used for the final image');
+colorbar;
 
 truncated_data_matrix = ft_2(d_index_1:d_index_2, c_index_1:c_index_2);
 
@@ -468,7 +463,7 @@ crossrange = linspace(c_range_1, c_range_2, ...
 %% Step 26: Apply range-amplitude correction
 % Each row has one down-range value. Its squared value is applied across
 % every cross-range column to compensate range-dependent spreading loss.
-truncated_data_matrix = truncated_data_matrix .* (abs(downrange.').^2);
+truncated_data_matrix = truncated_data_matrix .* (downrange.'.^2);
 
 %% Step 27: Convert to dB and plot the final SAR image
 SAR_image_dB = 20 * log10(abs(truncated_data_matrix));

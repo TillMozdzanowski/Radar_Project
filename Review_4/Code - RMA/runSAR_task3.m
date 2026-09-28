@@ -1,7 +1,7 @@
 clear; clc; close all;
 
 % step 1
-filename = 'SAR_NEW_TEST_File.m4a';
+filename = '../../../Recording_SAR/SAR_final_measurement.m4a';
 [data_raw, Fs] = audioread(filename);
 
 % step 2
