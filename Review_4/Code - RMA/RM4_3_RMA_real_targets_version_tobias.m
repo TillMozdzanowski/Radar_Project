@@ -16,6 +16,7 @@ analysis_duration = inf; % [s]; set to Inf to use the full recording
 num_analysis_samples = min(length(data), round(analysis_duration * Fs));
 data = data(1:num_analysis_samples);
 sync = sync(1:num_analysis_samples);
+
 %% Diagnostic: Inspect the two recorded audio channels
 recording_time = (0:length(data)-1) / Fs;
 max_plot_samples = 50000;
@@ -55,23 +56,44 @@ Tp = 5e-3;
 threshold = 0;
 sync_pulse = sync > threshold; % Step 3: create logical sync signal
 
+%% Task 3a: Raw radar-data and sync signals (zoomed)
+raw_zoom_start = 28;                 % Choose a time containing active chirps [s]
+raw_zoom_duration = 50e-3;           % Short enough to see individual chirps [s]
+raw_start_sample = max(1, round(raw_zoom_start * Fs) + 1);
+raw_end_sample = min(length(data), ...
+    raw_start_sample + round(raw_zoom_duration * Fs) - 1);
+raw_zoom_indices = raw_start_sample:raw_end_sample;
+
+figure('Name', 'Task 3a: raw data and sync zoom');
+subplot(2, 1, 1);
+plot(recording_time(raw_zoom_indices), data(raw_zoom_indices));
+grid on;
+ylabel('Radar backscatter');
+title('Raw radar-data channel');
+subplot(2, 1, 2);
+plot(recording_time(raw_zoom_indices), sync(raw_zoom_indices));
+grid on;
+xlabel('Time (s)');
+ylabel('Sync amplitude');
+title('Raw sync channel');
+
 %% Step 3 correction: Separate pause detection from upchirp detection
-pause_threshold = 0.02;
+pause_threshold = 0.02; %threshold because of random sync noise
 envelope_window = 50e-3; % [s], suppresses short isolated sync spikes
 envelope_samples = max(1, round(envelope_window * Fs));
 sync_envelope = movmean(abs(sync), envelope_samples);
-is_sync_active = sync_envelope >= pause_threshold;
+is_sync_active = sync_envelope >= pause_threshold; %check if signal pause or not
 
 % Reject short high-amplitude switching transients; keep only sustained
 % active blocks that can contain radar measurements.
 min_active_block_duration = 1; % [s]
 min_active_block_samples = round(min_active_block_duration * Fs);
 active_edges = diff([false; is_sync_active; false]);
-active_start = find(active_edges == 1);
-active_end = find(active_edges == -1) - 1;
+active_start = find(active_edges == 1); %edges where sync gets active
+active_end = find(active_edges == -1) - 1; %edges where sync gets paused
 is_long_active_block = ...
-    (active_end - active_start + 1) >= min_active_block_samples;
-is_sync_active_clean = false(size(is_sync_active));
+    (active_end - active_start + 1) >= min_active_block_samples; %true in indices of long active blocks. so we have all start-end blocks and check length
+is_sync_active_clean = false(size(is_sync_active)); %vector of false entries, contains all active blocks
 for block_index = find(is_long_active_block).'
     is_sync_active_clean(active_start(block_index):active_end(block_index)) = true;
 end
@@ -79,7 +101,7 @@ is_sync_active = is_sync_active_clean;
 is_pause = ~is_sync_active;
 
 % Diagnostic: verify the envelope-based pause and active-block detection.
-
+%{
 figure('Name', 'Sync classification check');
 subplot(3, 1, 1);
 plot(recording_time(plot_indices), sync(plot_indices));
@@ -127,10 +149,11 @@ yline(pause_threshold, '--r', 'Pause threshold');
 grid on;
 xlabel('Time (s)');
 ylabel('1 ms envelope');
+%}
 
 %% Step 4: Split the recording into rail-position segments
-Trp = 500e-3;                        % Pulse repetition time [s]
-num_positions = 125;                  % Number of rail positions (must be odd)
+Trp = 1000e-3;                        % Chosen scan/integration time per rail position [s]
+num_positions = 11;                  % Number of rail positions (must be odd)
 position_spacing = 0.06;             % Measured rail spacing [m]
 
 % An odd position count keeps one radar position at the rail centre.
@@ -168,10 +191,32 @@ fprintf(['Requested rail positions: %d | Long sync-off periods found: %d ' ...
     '| Positions used: %d\n'], ...
     num_positions, num_positions_available, num_positions_found);
 
+%% Task 3b: One parsed rail position, radar data and sync together
+parsed_position_index = min(1, num_positions_found);
+parsed_indices = position_start(parsed_position_index): ...
+    position_end(parsed_position_index);
+parsed_time = recording_time(parsed_indices) - recording_time(parsed_indices(1));
+
+figure('Name', 'Task 3b: parsed rail position');
+subplot(2, 1, 1);
+plot(parsed_time, data(parsed_indices));
+xlim([0,0.5]);
+grid on;
+ylabel('Radar backscatter');
+title(sprintf('Parsed radar data: rail position %d', parsed_position_index));
+subplot(2, 1, 2);
+plot(parsed_time, sync(parsed_indices));
+xlim([0,0.5]);
+grid on;
+xlabel('Time within parsed position (s)');
+ylabel('Sync amplitude');
+title(sprintf('Parsed sync: rail position %d', parsed_position_index));
+
 %% Step 5: Extract, equalise, and integrate upchirps per rail position
 % The rising sync edge marks the beginning of one upchirp.
 guard_duration = 1; % [s], ignore settling time after a new rail position
 guard_samples = round(guard_duration * Fs);
+scan_window_samples = round(Trp * Fs); %AMOUNT OF SCAN TIME
 upchirp_length_samples = round(Tp * Fs);
 min_edge_distance = round(0.75 * Tp * Fs);
 
@@ -194,7 +239,7 @@ upchirp_starts = upchirp_starts(is_sync_active(upchirp_starts));
 
 % Reject any extra threshold crossings caused by short switching spikes.
 upchirp_starts = upchirp_starts([true; ...
-    diff(upchirp_starts) >= min_edge_distance]);
+    diff(upchirp_starts) >= min_edge_distance]); %don't get that
 
 if length(upchirp_starts) > 1
     measured_chirp_period = median(diff(upchirp_starts)) / Fs;
@@ -205,10 +250,16 @@ end
 upchirp_starts_per_position = cell(num_positions_found, 1); %cell can hold anything, these cells will hold all upchirp starts for each position
 upchirp_ends_per_position = cell(num_positions_found, 1);
 all_upchirp_lengths = []; %starts empty vector
+shortened_scan_windows = 0;
 
 for position_index = 1:num_positions_found %loop over all rail positions
     usable_start = position_start(position_index) + guard_samples;
-    last_valid_start = position_end(position_index) - upchirp_length_samples + 1;
+    requested_window_end = usable_start + scan_window_samples - 1;
+    usable_end = min(position_end(position_index), requested_window_end); %window end of all positions
+    if usable_end < requested_window_end
+        shortened_scan_windows = shortened_scan_windows + 1;
+    end
+    last_valid_start = usable_end - upchirp_length_samples + 1;
 
     if usable_start <= last_valid_start
         current_starts = upchirp_starts(upchirp_starts >= usable_start & ...
@@ -223,6 +274,14 @@ for position_index = 1:num_positions_found %loop over all rail positions
     all_upchirp_lengths = [all_upchirp_lengths; ...
         current_ends - current_starts + 1];
 end
+
+if shortened_scan_windows > 0
+    warning(['Trp = %.0f ms exceeds the available post-guard time at %d ' ...
+        'position(s). Only the available upchirps were integrated there.'], ...
+        Trp * 1e3, shortened_scan_windows);
+end
+fprintf('Integration window Trp: %.0f ms after the %.0f ms guard band.\n', ...
+    Trp * 1e3, guard_duration * 1e3);
 
 assert(~isempty(all_upchirp_lengths), ...
     'No upchirps were found after applying the Trp guard band.');
@@ -265,7 +324,25 @@ end
 
 fprintf('Modal upchirp length N: %d samples\n', N);
 
+%% Task 3c: Repeated upchirps and their coherent integration
+integration_position_index = min(1, num_positions_found);
+integration_data = upchirps_per_position{integration_position_index};
+fast_time_ms = (0:N-1) / Fs * 1e3;
+
+figure('Name', 'Task 3c: coherent upchirp integration');
+plot(fast_time_ms, integration_data.', 'Color', [0.65 0.65 0.65]);
+hold on;
+plot(fast_time_ms, DataMatrix(integration_position_index, :), ...
+    'k', 'LineWidth', 1.5);
+grid on;
+xlabel('Fast time within upchirp (ms)');
+ylabel('Radar backscatter');
+title(sprintf('Position %d: individual upchirps and integrated result', ...
+    integration_position_index));
+legend('Individual upchirps', 'Coherent average');
+
 %% Debug check 1: Verify upchirp alignment at one rail position
+%{
 % Every red marker must lie on the rising sync edge.
 debug_position_index = 1;
 debug_duration = 0.25; % [s], short enough to see individual chirps
@@ -301,6 +378,7 @@ grid on;
 xlabel('Time (s)');
 ylabel('Radar backscatter');
 title('Same selected starts in the radar-data channel');
+%}
 
 %% Step 6: Convert each real IF signal into its analytic signal
 % Dimension 2 is fast time/upchirp (the columns). The Hilbert transform therefore
@@ -320,7 +398,7 @@ DataMatrix(isnan(DataMatrix)) = 1e-30;
 % reverses only the phase sign: angle(conj(s)) = -angle(s).
 conjugate_analytic_data = true;
 if conjugate_analytic_data
-    DataMatrix = conj(DataMatrix);
+    DataMatrix = conj(DataMatrix); %conj phase of each entry
 end
 
 %% Step 7: Apply a Hann window in fast time
@@ -446,6 +524,7 @@ c_index_1 = ceil((size(ft_2, 2) / Rail_Rmax) * ...
 c_index_2 = ceil((size(ft_2, 2) / Rail_Rmax) * ...
     (c_range_2 + (Rail_Rmax / 2)));
 
+%{
 % Diagnostic only: the red rectangle is exactly the region selected below.
 % Cropping can choose a wrong region, but cannot change values inside it.
 figure('Name', 'Debug: Step 24 crop selection');
@@ -460,6 +539,7 @@ xlabel('Cross-range sample index after rotation');
 ylabel('Down-range sample index after rotation');
 title('Red box: exact Step 24 region used for the final image');
 colorbar;
+%}
 
 truncated_data_matrix = ft_2(d_index_1:d_index_2, c_index_1:c_index_2);
 
