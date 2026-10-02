@@ -63,7 +63,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [800, 968.0]
+    coordinate: [680, 216.0]
     rotation: 0
     state: enabled
 - name: samp_rate
@@ -140,7 +140,7 @@ blocks:
     bits_per_sample3: FORMAT_VORBIS
     bits_per_sample4: FORMAT_PCM_16
     comment: ''
-    file: C:\Users\Till Mozdzanowski\Documents\KTH\Radar\RM5_Task1_re.wav
+    file: recordings/RM5_Task1_re.wav
     format: FORMAT_WAV
     nchan: '1'
     samp_rate: samp_rate
@@ -162,7 +162,7 @@ blocks:
     bits_per_sample3: FORMAT_VORBIS
     bits_per_sample4: FORMAT_PCM_16
     comment: ''
-    file: C:\Users\Till Mozdzanowski\Documents\KTH\Radar\RM5_Task1_im.wav
+    file: recordings/RM5_Task1_im.wav
     format: FORMAT_WAV
     nchan: '1'
     samp_rate: samp_rate
@@ -944,7 +944,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [720, 384.0]
+    coordinate: [712, 436.0]
     rotation: 0
     state: enabled
 

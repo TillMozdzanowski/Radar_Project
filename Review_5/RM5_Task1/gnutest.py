@@ -105,7 +105,7 @@ class gnutest(gr.top_block, Qt.QWidget):
         self.uhd_usrp_sink_0.set_antenna("TX/RX", 0)
         self.uhd_usrp_sink_0.set_gain(tx_range, 0)
         self.blocks_wavfile_sink_0_0_0 = blocks.wavfile_sink(
-            'C:\\Users\\Till Mozdzanowski\\Documents\\KTH\\Radar\\RM5_Task1_im.wav',
+            'recordings/RM5_Task1_im.wav',
             1,
             samp_rate,
             blocks.FORMAT_WAV,
@@ -113,7 +113,7 @@ class gnutest(gr.top_block, Qt.QWidget):
             False
             )
         self.blocks_wavfile_sink_0 = blocks.wavfile_sink(
-            'C:\\Users\\Till Mozdzanowski\\Documents\\KTH\\Radar\\RM5_Task1_re.wav',
+            'recordings/RM5_Task1_re.wav',
             1,
             samp_rate,
             blocks.FORMAT_WAV,

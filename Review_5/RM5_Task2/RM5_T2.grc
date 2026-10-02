@@ -75,7 +75,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [984, 144.0]
+    coordinate: [408, 32.0]
     rotation: 0
     state: enabled
 - name: analog_sig_source_x_0
@@ -98,30 +98,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [912, 912.0]
-    rotation: 0
-    state: enabled
-- name: analog_sig_source_x_0_0
-  id: analog_sig_source_x
-  parameters:
-    affinity: ''
-    alias: ''
-    amp: '1'
-    comment: ''
-    freq: '10000'
-    maxoutbuf: '0'
-    minoutbuf: '0'
-    offset: '0'
-    phase: '0'
-    samp_rate: samp_rate
-    showports: 'False'
-    type: complex
-    waveform: analog.GR_COS_WAVE
-  states:
-    bus_sink: false
-    bus_source: false
-    bus_structure: null
-    coordinate: [336, 240.0]
+    coordinate: [280, 240.0]
     rotation: 0
     state: enabled
 - name: blocks_complex_to_float_0
@@ -474,7 +451,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [1288, 912.0]
+    coordinate: [728, 152.0]
     rotation: 0
     state: enabled
 - name: uhd_usrp_source_0
@@ -910,13 +887,13 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [232, 476.0]
+    coordinate: [256, 476.0]
     rotation: 0
     state: enabled
 
 connections:
+- [analog_sig_source_x_0, '0', blocks_multiply_conjugate_cc_0, '0']
 - [analog_sig_source_x_0, '0', uhd_usrp_sink_0, '0']
-- [analog_sig_source_x_0_0, '0', blocks_multiply_conjugate_cc_0, '0']
 - [blocks_complex_to_float_0, '0', blocks_wavfile_sink_0, '0']
 - [blocks_complex_to_float_0, '1', blocks_wavfile_sink_0_0_0, '0']
 - [blocks_multiply_conjugate_cc_0, '0', blocks_complex_to_float_0, '0']
