@@ -13,8 +13,9 @@ from gnuradio import qtgui
 from PyQt5 import QtCore
 from gnuradio import analog
 from gnuradio import blocks
-from gnuradio import gr
+from gnuradio import filter
 from gnuradio.filter import firdes
+from gnuradio import gr
 from gnuradio.fft import window
 import sys
 import signal
@@ -65,7 +66,7 @@ class gnutest(gr.top_block, Qt.QWidget):
         # Variables
         ##################################################
         self.tx_range = tx_range = 80
-        self.samp_rate = samp_rate = 48000
+        self.samp_rate = samp_rate = 1000000
         self.rx_range = rx_range = 40
 
         ##################################################
@@ -104,20 +105,29 @@ class gnutest(gr.top_block, Qt.QWidget):
         self.uhd_usrp_sink_0.set_center_freq(5.8e9, 0)
         self.uhd_usrp_sink_0.set_antenna("TX/RX", 0)
         self.uhd_usrp_sink_0.set_gain(tx_range, 0)
+        self.low_pass_filter_0 = filter.fir_filter_ccf(
+            1,
+            firdes.low_pass(
+                1,
+                samp_rate,
+                10e3,
+                2e3,
+                window.WIN_HAMMING,
+                6.76))
         self.blocks_wavfile_sink_0_0_0 = blocks.wavfile_sink(
-            'recordings/RM5_Task1_im.wav',
+            'recordings/RM5_Task1akshay_im.wav',
             1,
             samp_rate,
             blocks.FORMAT_WAV,
-            blocks.FORMAT_PCM_16,
+            blocks.FORMAT_FLOAT,
             False
             )
         self.blocks_wavfile_sink_0 = blocks.wavfile_sink(
-            'recordings/RM5_Task1_re.wav',
+            'recordings/RM5_Task1akshay_re.wav',
             1,
             samp_rate,
             blocks.FORMAT_WAV,
-            blocks.FORMAT_PCM_16,
+            blocks.FORMAT_FLOAT,
             False
             )
         self.blocks_complex_to_float_0 = blocks.complex_to_float(1)
@@ -130,7 +140,8 @@ class gnutest(gr.top_block, Qt.QWidget):
         self.connect((self.analog_sig_source_x_0, 0), (self.uhd_usrp_sink_0, 0))
         self.connect((self.blocks_complex_to_float_0, 0), (self.blocks_wavfile_sink_0, 0))
         self.connect((self.blocks_complex_to_float_0, 1), (self.blocks_wavfile_sink_0_0_0, 0))
-        self.connect((self.uhd_usrp_source_0, 0), (self.blocks_complex_to_float_0, 0))
+        self.connect((self.low_pass_filter_0, 0), (self.blocks_complex_to_float_0, 0))
+        self.connect((self.uhd_usrp_source_0, 0), (self.low_pass_filter_0, 0))
 
 
     def closeEvent(self, event):
@@ -154,6 +165,7 @@ class gnutest(gr.top_block, Qt.QWidget):
     def set_samp_rate(self, samp_rate):
         self.samp_rate = samp_rate
         self.analog_sig_source_x_0.set_sampling_freq(self.samp_rate)
+        self.low_pass_filter_0.set_taps(firdes.low_pass(1, self.samp_rate, 10e3, 2e3, window.WIN_HAMMING, 6.76))
         self.uhd_usrp_sink_0.set_samp_rate(self.samp_rate)
         self.uhd_usrp_source_0.set_samp_rate(self.samp_rate)
 
