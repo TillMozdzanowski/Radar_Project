@@ -5,7 +5,7 @@ close all;
 % clear; close all; clc;
 
 % Params
-filename = 'CW_2T_test_mico_till.m4a';
+filename = '../../../CW_2T_test_mico_till.m4a';
 c        = 3e8;
 fc       = 2.445e9;
 lambda   = c / fc;
@@ -87,6 +87,10 @@ for k = 1:M
     end
 end
 
+% check sanity
+v_track1 = checksanity(v_track1);
+v_track2 = checksanity(v_track2);
+
 v_track1_MA = movmean(v_track1, 5, 'omitnan');
 v_track2_MA = movmean(v_track2, 5, 'omitnan');
 % ---- Plot: raw vs. filtered velocity trace ----
@@ -122,3 +126,60 @@ grid on;
 
 xlim([0 t_data(end)]);
 ylim([-1.05 1.05]);
+
+%% functions
+%%functios
+function idxMax = checksanity(idxMax_raw) %sanity function. check if jump makes sense
+
+    % ---------------------------------------------------------
+    % Peak jump rejection / confirmation
+    % ---------------------------------------------------------
+    
+    maxJumpBins = 10;      % maximum allowed jump without confirmation
+    windowSize  = 15;       % number of chirps used for confirmation
+    minOccur    = 10;       % candidate must appear at least this many times
+    
+    idxMax = zeros(size(idxMax_raw));
+    
+    % First value
+    idxMax(1) = idxMax_raw(1);
+    
+    for k = 2:length(idxMax_raw)
+    
+        currentBin = idxMax_raw(k);
+        previousBin = idxMax(k-1);
+    
+        jump = abs(currentBin - previousBin);
+    
+        % Small jump -> accept immediately
+        if jump <= maxJumpBins
+    
+            idxMax(k) = currentBin;
+    
+        else
+    
+            % Large jump -> investigate whether this is a real new target
+    
+            % Look at the next window of raw detected peaks
+            windowEnd = min(k + windowSize - 1, length(idxMax_raw));
+    
+            candidateBins = idxMax_raw(k:windowEnd);
+    
+            % Count values close to the candidate
+            tolerance = 1;
+            occurrences = sum(abs(candidateBins - currentBin) <= tolerance); %how often are bins close to currentbin (new freq)
+    
+            if occurrences >= minOccur
+                % New frequency occurs often enough -> accept it
+                idxMax(k) = currentBin;
+            else
+                % Probably an isolated noise peak -> keep previous value
+                idxMax(k) = previousBin;
+            end
+    
+        end
+    
+    end
+end
+
+
