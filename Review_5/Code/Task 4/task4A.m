@@ -2,6 +2,14 @@ clear;
 clc;
 close all;
 
+% Radar and preprocessing parameters
+c        = 3e8;
+fc       = 5.8e9;
+lambda   = c / fc;
+applyVelocityFilter = true; % set false to bypass the 0-50 m/s filter
+maxVelocity = 50;           % maximum retained speed [m/s]
+dopplerCutoffHz = 2 * maxVelocity / lambda;
+
 % Audio upload: form a complex baseband signal for signed Doppler.
 [I, Fs] = audioread(['../../../../Recordings_RM5/2a_RE.wav']);
 [Q, FsQ] = audioread(['../../../../Recordings_RM5/2a_IM.wav']);
@@ -13,10 +21,18 @@ Q = Q(:,1);
 % Use I - 1j*Q instead if this convention labels a known motion backwards.
 y = I - 1j*Q;
 
-%Params
-c        = 3e8;
-fc       = 5.8e9;
-lambda   = c / fc;
+% Optional low-pass filter: preserves Doppler frequencies for |v| <= 50 m/s.
+if applyVelocityFilter
+    if dopplerCutoffHz >= Fs / 2
+        warning('Velocity filter disabled: its cutoff must be below the Nyquist frequency.');
+    else
+        velocityFilter = designfilt('lowpassiir', ...
+            'FilterOrder', 8, ...
+            'HalfPowerFrequency', dopplerCutoffHz, ...
+            'SampleRate', Fs);
+        y = filtfilt(velocityFilter, y);
+    end
+end
 
 d = designfilt('bandstopiir', ...
     'FilterOrder', 4, ...

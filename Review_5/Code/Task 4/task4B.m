@@ -9,10 +9,18 @@ c        = 3e8;
 fc       = 5.8e9;
 lambda   = c / fc;
 Tp       = 0.5;
+applyVelocityFilter = true; % set false to bypass the 0-50 m/s filter
+maxVelocity = 50;           % maximum retained speed [m/s]
+dopplerCutoffHz = 2 * maxVelocity / lambda;
+
 
 % Audio upload: use the complex I/Q phasor for signed Doppler.
-[I, Fs] = audioread('../../../../Recordings_RM5/2b_RE.wav');
-[Q, FsQ] = audioread('../../../../Recordings_RM5/2b_IM.wav');
+%[I, Fs] = audioread('../../../../Recordings_RM5/2b_RE.wav');
+%[Q, FsQ] = audioread('../../../../Recordings_RM5/2b_IM.wav');
+
+[I, Fs] = audioread('../../../../Recordings_RM5/RM5_Task2akshay_re.wav');
+[Q, FsQ] = audioread('../../../../Recordings_RM5/RM5_Task2akshay_im.wav');
+
 if Fs ~= FsQ
     error('The I and Q recordings must have the same sample rate.');
 end
@@ -20,6 +28,19 @@ I = I(:,1);
 Q = Q(:,1);
 % Use I + 1j*Q instead if this convention labels a known motion backwards.
 y = I - 1j*Q;
+
+% Optional low-pass filter: preserves Doppler frequencies for |v| <= 50 m/s.
+if applyVelocityFilter
+    if dopplerCutoffHz >= Fs / 2
+        warning('Velocity filter disabled: its cutoff must be below the Nyquist frequency.');
+    else
+        velocityFilter = designfilt('lowpassiir', ...
+            'FilterOrder', 8, ...
+            'HalfPowerFrequency', dopplerCutoffHz, ...
+            'SampleRate', Fs);
+        y = filtfilt(velocityFilter, y);
+    end
+end
 
 % Chunking setup (replaces spectrogram's internal segmentation)
 N_chunk  = round(Tp * Fs);
@@ -192,4 +213,3 @@ function idxMax = checksanity(idxMax_raw) %sanity function. check if jump makes 
     
     end
 end
-

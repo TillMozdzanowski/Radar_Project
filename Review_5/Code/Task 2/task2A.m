@@ -2,14 +2,30 @@ clear;
 clc;
 close all;
 
+% Radar and preprocessing parameters
+c        = 3e8;
+fc       = 5.8e9;
+lambda   = c / fc;
+applyVelocityFilter = true; % set false to bypass the 0-50 m/s filter
+maxVelocity = 50;           % maximum retained speed [m/s]
+dopplerCutoffHz = 2 * maxVelocity / lambda;
+
 % Audio upload
 [y, Fs] = audioread(['../../../../Recordings_RM5/2a_RE.wav']);
 y = y(:,1);
 
-%Params
-c        = 3e8;
-fc       = 5.8e9;
-lambda   = c / fc;
+% Optional low-pass filter: preserves Doppler frequencies for |v| <= 50 m/s.
+if applyVelocityFilter
+    if dopplerCutoffHz >= Fs / 2
+        warning('Velocity filter disabled: its cutoff must be below the Nyquist frequency.');
+    else
+        velocityFilter = designfilt('lowpassiir', ...
+            'FilterOrder', 8, ...
+            'HalfPowerFrequency', dopplerCutoffHz, ...
+            'SampleRate', Fs);
+        y = filtfilt(velocityFilter, y);
+    end
+end
 
 d = designfilt('bandstopiir', ...
     'FilterOrder', 4, ...
@@ -78,7 +94,7 @@ xlabel('Velocity (m/s)');
 title('Velocity-Time Spectrogram');
 colorbar;
 xlim([0 10]);
-caxis([-25 0]); 
+caxis([-30 0]); 
 
 %taking the strongest 
 vMin = 0.1;  % reject stationary leakage close to zero velocity [m/s]
@@ -201,5 +217,4 @@ function idxMax = checksanity(idxMax_raw) %sanity function. check if jump makes 
     
     end
 end
-
 

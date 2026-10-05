@@ -5,15 +5,32 @@ close all;
 % clear; close all; clc;
 
 % Params
-filename = '../../../../Recordings_RM5/2b_RE.wav';
+%filename = '../../../../Recordings_RM5/2b_RE.wav';
+filename = '../../../../Recordings_RM5/RM5_Task2akshay_re.wav';
 c        = 3e8;
 fc       = 5.8e9;
 lambda   = c / fc;
-Tp       = 0.5;
+Tp       = 0.3;
+applyVelocityFilter = true; % set false to bypass the 0-50 m/s filter
+maxVelocity = 50;           % maximum retained speed [m/s]
+dopplerCutoffHz = 2 * maxVelocity / lambda;
 
 % Audio upload
 [y, Fs] = audioread(filename);
 y = y(:,1);
+
+% Optional low-pass filter: preserves Doppler frequencies for |v| <= 50 m/s.
+if applyVelocityFilter
+    if dopplerCutoffHz >= Fs / 2
+        warning('Velocity filter disabled: its cutoff must be below the Nyquist frequency.');
+    else
+        velocityFilter = designfilt('lowpassiir', ...
+            'FilterOrder', 8, ...
+            'HalfPowerFrequency', dopplerCutoffHz, ...
+            'SampleRate', Fs);
+        y = filtfilt(velocityFilter, y);
+    end
+end
 
 % Chunking setup (replaces spectrogram's internal segmentation)
 N_chunk  = round(Tp * Fs);
@@ -58,7 +75,7 @@ xlabel('Velocity (m/s)');
 title('Velocity-Time Spectrogram');
 colorbar;
 xlim([0 10]);
-caxis([-40 0]);
+caxis([-50 0]);
 
 
 
