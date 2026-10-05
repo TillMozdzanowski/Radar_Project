@@ -10,9 +10,9 @@ filename = '../../../../Recordings_RM5/RM5_Task2akshay_re.wav';
 c        = 3e8;
 fc       = 5.8e9;
 lambda   = c / fc;
-Tp       = 0.3;
+Tp       = 0.2;
 applyVelocityFilter = true; % set false to bypass the 0-50 m/s filter
-maxVelocity = 50;           % maximum retained speed [m/s]
+maxVelocity = 20;           % maximum retained speed [m/s]
 dopplerCutoffHz = 2 * maxVelocity / lambda;
 
 % Audio upload
@@ -74,8 +74,8 @@ ylabel('Time (s)');
 xlabel('Velocity (m/s)');
 title('Velocity-Time Spectrogram');
 colorbar;
-xlim([0 10]);
-caxis([-50 0]);
+xlim([0 5]);
+caxis([-20 0]);
 
 
 
@@ -116,11 +116,12 @@ v_track1_MA = movmean(v_track1, 5, 'omitnan');
 v_track2_MA = movmean(v_track2, 5, 'omitnan');
 % ---- Plot: raw vs. filtered velocity trace ----
 figure;
-plot(T, v_track1, 'b.-', 'LineWidth', 1.2, 'MarkerSize', 8); hold on;
-plot(T, v_track2, 'r.-', 'LineWidth', 1.2, 'MarkerSize', 8);
+%plot(T, v_track1, 'b.-', 'LineWidth', 1.2, 'MarkerSize', 8); hold on;
+%plot(T, v_track2, 'r.-', 'LineWidth', 1.2, 'MarkerSize', 8);
 
 % Moving averages
-plot(T, v_track1_MA, '-', 'Color', [0.4 0.7 1.0], 'LineWidth', 2.5);
+plot(T, v_track1_MA, '-', 'Color', [0.4 0.7 1.0], 'LineWidth', 2.5); hold on;
+
 plot(T, v_track2_MA, '-', 'Color', [1.0 0.5 0.5], 'LineWidth', 2.5);
 xlabel('Time (s)');
 ylabel('Velocity (m/s)');

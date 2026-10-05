@@ -8,9 +8,9 @@ close all;
 c        = 3e8;
 fc       = 5.8e9;
 lambda   = c / fc;
-Tp       = 0.5;
+Tp       = 0.1;
 applyVelocityFilter = true; % set false to bypass the 0-50 m/s filter
-maxVelocity = 50;           % maximum retained speed [m/s]
+maxVelocity = 7;           % maximum retained speed [m/s]
 dopplerCutoffHz = 2 * maxVelocity / lambda;
 
 % Audio upload: use the complex I/Q phasor for signed Doppler.
@@ -84,7 +84,7 @@ xlabel('Velocity (m/s)');
 title('Signed Velocity-Time Spectrogram');
 colorbar;
 xlim([-10 10]);
-caxis([-30 0]);
+caxis([-10 0]);
 
 
 
@@ -166,9 +166,9 @@ function idxMax = checksanity(idxMax_raw) %sanity function. check if jump makes 
     % Peak jump rejection / confirmation
     % ---------------------------------------------------------
     
-    maxJumpBins = 10;      % maximum allowed jump without confirmation
+    maxJumpBins = 100;      % maximum allowed jump without confirmation
     windowSize  = 15;       % number of chirps used for confirmation
-    minOccur    = 10;       % candidate must appear at least this many times
+    minOccur    = 15;       % candidate must appear at least this many times
     
     idxMax = zeros(size(idxMax_raw));
     

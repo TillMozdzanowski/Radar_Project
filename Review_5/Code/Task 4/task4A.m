@@ -7,7 +7,7 @@ c        = 3e8;
 fc       = 5.8e9;
 lambda   = c / fc;
 applyVelocityFilter = true; % set false to bypass the 0-50 m/s filter
-maxVelocity = 50;           % maximum retained speed [m/s]
+maxVelocity = 10;           % maximum retained speed [m/s]
 dopplerCutoffHz = 2 * maxVelocity / lambda;
 
 % Audio upload: form a complex baseband signal for signed Doppler.
@@ -45,7 +45,7 @@ d = designfilt('bandstopiir', ...
 %Velocity measurement 1 test
 % clear; close all; clc;
 
-Tp = 0.5;      % processing chunk length [s]
+Tp = 0.1;      % processing chunk length [s]
 
 % Spectrogram
 N  = round(Tp * Fs); %round number of samples
@@ -101,7 +101,7 @@ xlabel('Velocity (m/s)');
 title('Signed Velocity-Time Spectrogram');
 colorbar;
 xlim([-10 10]);
-caxis([-35 0]); 
+caxis([-10 0]); 
 
 %taking the strongest 
 vMin = 0.1;  % reject stationary leakage close to zero velocity [m/s]

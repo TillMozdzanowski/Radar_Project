@@ -8,9 +8,9 @@ close all;
 c        = 3e8;
 fc       = 5.8e9;
 lambda   = c / fc;
-Tp       = 0.5;
+Tp       = 0.2;
 applyVelocityFilter = true; % set false to bypass the 0-50 m/s filter
-maxVelocity = 50;           % maximum retained speed [m/s]
+maxVelocity = 7;           % maximum retained speed [m/s]
 dopplerCutoffHz = 2 * maxVelocity / lambda;
 
 
@@ -84,8 +84,8 @@ ylabel('Time (s)');
 xlabel('Velocity (m/s)');
 title('Signed Velocity-Time Spectrogram');
 colorbar;
-xlim([-10 10]);
-caxis([-40 0]);
+xlim([-7 7]);
+caxis([-25 0]);
 
 
 

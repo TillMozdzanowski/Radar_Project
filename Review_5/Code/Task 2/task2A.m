@@ -7,11 +7,12 @@ c        = 3e8;
 fc       = 5.8e9;
 lambda   = c / fc;
 applyVelocityFilter = true; % set false to bypass the 0-50 m/s filter
-maxVelocity = 50;           % maximum retained speed [m/s]
+maxVelocity = 7;           % maximum retained speed [m/s]
 dopplerCutoffHz = 2 * maxVelocity / lambda;
 
 % Audio upload
 [y, Fs] = audioread(['../../../../Recordings_RM5/2a_RE.wav']);
+%[y, Fs] = audioread(['../../../../Recordings_RM5/2a_new_re.wav']);
 y = y(:,1);
 
 % Optional low-pass filter: preserves Doppler frequencies for |v| <= 50 m/s.
@@ -38,7 +39,7 @@ d = designfilt('bandstopiir', ...
 %Velocity measurement 1 test
 % clear; close all; clc;
 
-Tp = 0.5;      % processing chunk length [s]
+Tp = 0.1;      % processing chunk length [s]
 
 % Spectrogram
 N  = round(Tp * Fs); %round number of samples
@@ -93,8 +94,8 @@ ylabel('Time (s)');
 xlabel('Velocity (m/s)');
 title('Velocity-Time Spectrogram');
 colorbar;
-xlim([0 10]);
-caxis([-30 0]); 
+xlim([0 5]);
+caxis([-5 0]); 
 
 %taking the strongest 
 vMin = 0.1;  % reject stationary leakage close to zero velocity [m/s]
@@ -170,7 +171,7 @@ function idxMax = checksanity(idxMax_raw) %sanity function. check if jump makes 
     % Peak jump rejection / confirmation
     % ---------------------------------------------------------
     
-    maxJumpBins = 5000;      % maximum allowed jump without confirmation
+    maxJumpBins = 100;      % maximum allowed jump without confirmation
     windowSize  = 15;       % number of chirps used for confirmation
     minOccur    = 15;       % candidate must appear at least this many times
     

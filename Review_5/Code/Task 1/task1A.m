@@ -7,11 +7,12 @@ c        = 3e8;
 fc       = 5.8e9;
 lambda   = c / fc;
 applyVelocityFilter = true; % set false to bypass the 0-50 m/s filter
-maxVelocity = 50;           % maximum retained speed [m/s]
+maxVelocity = 7;           % maximum retained speed [m/s]
 dopplerCutoffHz = 2 * maxVelocity / lambda;
 
 % Audio upload
-[y, Fs] = audioread(['../../../../Recordings_RM5/RM5_Task1_re.wav']);
+%[y, Fs] = audioread(['../../../../Recordings_RM5/RM5_Task1_re.wav']);
+[y, Fs] = audioread(['../../../../Recordings_RM5/1a_mico_re.wav']);
 y = y(:,1);
 
 % Optional low-pass filter: preserves Doppler frequencies for |v| <= 50 m/s.
@@ -38,7 +39,7 @@ d = designfilt('bandstopiir', ...
 %Velocity measurement 1 test
 % clear; close all; clc;
 
-Tp = 0.5;      % processing chunk length [s]
+Tp = 0.1;      % processing chunk length [s]
 
 % Spectrogram
 N  = round(Tp * Fs); %round number of samples
@@ -94,7 +95,7 @@ xlabel('Velocity (m/s)');
 title('Velocity-Time Spectrogram');
 colorbar;
 xlim([0 10]);
-caxis([-20 0]); 
+caxis([-2 0]); 
 
 %taking the strongest 
 [~, idxMax] = max(P, [], 1);   % index of peak magnitude in each column
@@ -162,8 +163,8 @@ function idxMax = checksanity(idxMax_raw) %sanity function. check if jump makes 
     % Peak jump rejection / confirmation
     % ---------------------------------------------------------
     
-    maxJumpBins = 1000;      % maximum allowed jump without confirmation
-    windowSize  = 20;       % number of chirps used for confirmation
+    maxJumpBins = 100;      % maximum allowed jump without confirmation
+    windowSize  = 10;       % number of chirps used for confirmation
     minOccur    = 10;       % candidate must appear at least this many times
     
     idxMax = zeros(size(idxMax_raw));
@@ -193,7 +194,7 @@ function idxMax = checksanity(idxMax_raw) %sanity function. check if jump makes 
             candidateBins = idxMax_raw(k:windowEnd);
     
             % Count values close to the candidate
-            tolerance = 3;
+            tolerance = 2;
             occurrences = sum(abs(candidateBins - currentBin) <= tolerance); %how often are bins close to currentbin (new freq)
     
             if occurrences >= minOccur
