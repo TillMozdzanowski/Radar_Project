@@ -34,18 +34,6 @@ options:
 
 blocks:
 - name: rx_range
-  id: variable
-  parameters:
-    comment: ''
-    value: '40'
-  states:
-    bus_sink: false
-    bus_source: false
-    bus_structure: null
-    coordinate: [1464, 128.0]
-    rotation: 0
-    state: disabled
-- name: rx_range
   id: variable_qtgui_range
   parameters:
     comment: ''
@@ -63,7 +51,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [680, 216.0]
+    coordinate: [728, 104.0]
     rotation: 0
     state: enabled
 - name: samp_rate

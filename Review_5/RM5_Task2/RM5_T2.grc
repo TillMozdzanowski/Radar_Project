@@ -28,7 +28,7 @@ options:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [8, 8]
+    coordinate: [824, 108.0]
     rotation: 0
     state: enabled
 
@@ -51,7 +51,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [440, 984.0]
+    coordinate: [1048, 112.0]
     rotation: 0
     state: enabled
 - name: samp_rate
@@ -63,7 +63,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [240, 24.0]
+    coordinate: [1320, 112.0]
     rotation: 0
     state: enabled
 - name: tx_range
@@ -75,7 +75,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [408, 32.0]
+    coordinate: [1208, 112.0]
     rotation: 0
     state: enabled
 - name: analog_sig_source_x_0
@@ -98,7 +98,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [280, 240.0]
+    coordinate: [296, 344.0]
     rotation: 0
     state: enabled
 - name: blocks_complex_to_float_0
@@ -114,7 +114,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [1104, 428.0]
+    coordinate: [1056, 580.0]
     rotation: 0
     state: enabled
 - name: blocks_multiply_conjugate_cc_0
@@ -130,7 +130,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [752, 472.0]
+    coordinate: [768, 580.0]
     rotation: 0
     state: enabled
 - name: blocks_wavfile_sink_0
@@ -152,7 +152,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [1512, 252.0]
+    coordinate: [1384, 436.0]
     rotation: 0
     state: enabled
 - name: blocks_wavfile_sink_0_0_0
@@ -174,7 +174,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [1528, 444.0]
+    coordinate: [1384, 620.0]
     rotation: 0
     state: enabled
 - name: uhd_usrp_sink_0
@@ -451,7 +451,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [728, 152.0]
+    coordinate: [720, 328.0]
     rotation: 0
     state: enabled
 - name: uhd_usrp_source_0
@@ -887,7 +887,7 @@ blocks:
     bus_sink: false
     bus_source: false
     bus_structure: null
-    coordinate: [256, 476.0]
+    coordinate: [288, 576.0]
     rotation: 0
     state: enabled
 
