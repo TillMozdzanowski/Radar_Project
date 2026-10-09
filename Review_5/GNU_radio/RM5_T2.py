@@ -13,8 +13,9 @@ from gnuradio import qtgui
 from PyQt5 import QtCore
 from gnuradio import analog
 from gnuradio import blocks
-from gnuradio import gr
+from gnuradio import filter
 from gnuradio.filter import firdes
+from gnuradio import gr
 from gnuradio.fft import window
 import sys
 import signal
@@ -24,6 +25,7 @@ from gnuradio.eng_arg import eng_float, intx
 from gnuradio import eng_notation
 from gnuradio import uhd
 import time
+import sip
 import threading
 
 
@@ -72,6 +74,9 @@ class RM5_T2(gr.top_block, Qt.QWidget):
         # Blocks
         ##################################################
 
+        self._tx_range_range = qtgui.Range(0, 120, 1, 80, 200)
+        self._tx_range_win = qtgui.RangeWidget(self._tx_range_range, self.set_tx_range, "Tx Gain", "eng", float, QtCore.Qt.Horizontal)
+        self.top_layout.addWidget(self._tx_range_win)
         self._rx_range_range = qtgui.Range(0, 80, 1, 40, 200)
         self._rx_range_win = qtgui.RangeWidget(self._rx_range_range, self.set_rx_range, "Rx Gain", "eng", float, QtCore.Qt.Horizontal)
         self.top_layout.addWidget(self._rx_range_win)
@@ -104,6 +109,50 @@ class RM5_T2(gr.top_block, Qt.QWidget):
         self.uhd_usrp_sink_0.set_center_freq(5.8e9, 0)
         self.uhd_usrp_sink_0.set_antenna("TX/RX", 0)
         self.uhd_usrp_sink_0.set_gain(tx_range, 0)
+        self.qtgui_waterfall_sink_x_0 = qtgui.waterfall_sink_c(
+            256, #size
+            window.WIN_BLACKMAN_hARRIS, #wintype
+            0, #fc
+            1000, #bw
+            "", #name
+            1, #number of inputs
+            None # parent
+        )
+        self.qtgui_waterfall_sink_x_0.set_update_time(0.128)
+        self.qtgui_waterfall_sink_x_0.enable_grid(False)
+        self.qtgui_waterfall_sink_x_0.enable_axis_labels(True)
+
+
+
+        labels = ['', '', '', '', '',
+                  '', '', '', '', '']
+        colors = [0, 0, 0, 0, 0,
+                  0, 0, 0, 0, 0]
+        alphas = [1.0, 1.0, 1.0, 1.0, 1.0,
+                  1.0, 1.0, 1.0, 1.0, 1.0]
+
+        for i in range(1):
+            if len(labels[i]) == 0:
+                self.qtgui_waterfall_sink_x_0.set_line_label(i, "Data {0}".format(i))
+            else:
+                self.qtgui_waterfall_sink_x_0.set_line_label(i, labels[i])
+            self.qtgui_waterfall_sink_x_0.set_color_map(i, colors[i])
+            self.qtgui_waterfall_sink_x_0.set_line_alpha(i, alphas[i])
+
+        self.qtgui_waterfall_sink_x_0.set_intensity_range(-140, 10)
+
+        self._qtgui_waterfall_sink_x_0_win = sip.wrapinstance(self.qtgui_waterfall_sink_x_0.qwidget(), Qt.QWidget)
+
+        self.top_layout.addWidget(self._qtgui_waterfall_sink_x_0_win)
+        self.low_pass_filter_0 = filter.fir_filter_ccf(
+            1000,
+            firdes.low_pass(
+                1,
+                samp_rate,
+                400,
+                100,
+                window.WIN_HAMMING,
+                6.76))
         self.blocks_wavfile_sink_0_0_0 = blocks.wavfile_sink(
             'RM5_Task2akshay_im.wav',
             1,
@@ -122,7 +171,7 @@ class RM5_T2(gr.top_block, Qt.QWidget):
             )
         self.blocks_multiply_conjugate_cc_0 = blocks.multiply_conjugate_cc(1)
         self.blocks_complex_to_float_0 = blocks.complex_to_float(1)
-        self.analog_sig_source_x_0 = analog.sig_source_c(samp_rate, analog.GR_COS_WAVE, 0, 1, 0, 0)
+        self.analog_sig_source_x_0 = analog.sig_source_c(samp_rate, analog.GR_COS_WAVE, 10000, 1, 0, 0)
 
 
         ##################################################
@@ -133,6 +182,8 @@ class RM5_T2(gr.top_block, Qt.QWidget):
         self.connect((self.blocks_complex_to_float_0, 0), (self.blocks_wavfile_sink_0, 0))
         self.connect((self.blocks_complex_to_float_0, 1), (self.blocks_wavfile_sink_0_0_0, 0))
         self.connect((self.blocks_multiply_conjugate_cc_0, 0), (self.blocks_complex_to_float_0, 0))
+        self.connect((self.blocks_multiply_conjugate_cc_0, 0), (self.low_pass_filter_0, 0))
+        self.connect((self.low_pass_filter_0, 0), (self.qtgui_waterfall_sink_x_0, 0))
         self.connect((self.uhd_usrp_source_0, 0), (self.blocks_multiply_conjugate_cc_0, 1))
 
 
@@ -157,6 +208,7 @@ class RM5_T2(gr.top_block, Qt.QWidget):
     def set_samp_rate(self, samp_rate):
         self.samp_rate = samp_rate
         self.analog_sig_source_x_0.set_sampling_freq(self.samp_rate)
+        self.low_pass_filter_0.set_taps(firdes.low_pass(1, self.samp_rate, 400, 100, window.WIN_HAMMING, 6.76))
         self.uhd_usrp_sink_0.set_samp_rate(self.samp_rate)
         self.uhd_usrp_source_0.set_samp_rate(self.samp_rate)
 
