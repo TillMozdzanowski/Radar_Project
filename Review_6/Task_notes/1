@@ -1,0 +1,3 @@
+1a:
+At low Tx gain, absolute output power limits performance; at high Tx gain,
+ LO leakage / finite Tx-Rx switch isolation is the limiting factor.
