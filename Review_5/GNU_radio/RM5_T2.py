@@ -154,7 +154,7 @@ class RM5_T2(gr.top_block, Qt.QWidget):
                 window.WIN_HAMMING,
                 6.76))
         self.blocks_wavfile_sink_0_0_0 = blocks.wavfile_sink(
-            'RM5_Task2akshay_im.wav',
+            'RM6_task3_hr_till_im.wav',
             1,
             samp_rate,
             blocks.FORMAT_WAV,
@@ -162,7 +162,7 @@ class RM5_T2(gr.top_block, Qt.QWidget):
             False
             )
         self.blocks_wavfile_sink_0 = blocks.wavfile_sink(
-            'RM5_Task2akshay_re.wav',
+            'RM6_task3_hr_till_re.wav',
             1,
             samp_rate,
             blocks.FORMAT_WAV,

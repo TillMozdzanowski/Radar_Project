@@ -153,7 +153,7 @@ blocks:
     bits_per_sample3: FORMAT_VORBIS
     bits_per_sample4: FORMAT_PCM_16
     comment: ''
-    file: RM5_Task2akshay_re.wav
+    file: RM6_task3_hr_till_re.wav
     format: FORMAT_WAV
     nchan: '1'
     samp_rate: samp_rate
@@ -175,7 +175,7 @@ blocks:
     bits_per_sample3: FORMAT_VORBIS
     bits_per_sample4: FORMAT_PCM_16
     comment: ''
-    file: RM5_Task2akshay_im.wav
+    file: RM6_task3_hr_till_im.wav
     format: FORMAT_WAV
     nchan: '1'
     samp_rate: samp_rate
