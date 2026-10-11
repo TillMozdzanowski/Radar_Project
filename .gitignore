@@ -99,3 +99,6 @@ out/
 
 *.zip
 *.tar.gz
+# Codex local configuration and instructions
+.codex/
+AGENTS.md
