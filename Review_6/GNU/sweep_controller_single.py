@@ -46,11 +46,11 @@ class SweepController(threading.Thread):
 
             time.sleep(0.1)   # allow UHD TX path to drain, can be adjusted depending on the results
 
-            self.tb.uhd_usrp_sink_0.set_center_freq(freq, 0)
+            self.tb.uhd_usrp_sink_0_0.set_center_freq(freq, 0)
 
             t0 = time.time()
 
-            self.tb.uhd_usrp_source_0.set_center_freq(freq,0)
+            self.tb.uhd_usrp_source_0_0.set_center_freq(freq,0)
 
             # LO settling time
 
