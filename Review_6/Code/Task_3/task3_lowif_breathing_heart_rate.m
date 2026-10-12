@@ -67,13 +67,26 @@ Q = Q(:,1);
 numSamples = min(numel(I), numel(Q));
 I = I(1:numSamples);
 Q = Q(1:numSamples);
+
+% Resample both channels to 48 kHz before phase/range processing.
+% resample applies an anti-aliasing filter and preserves I/Q alignment.
+targetFs = 48000;
+if Fs ~= targetFs
+    commonFs = gcd(Fs, targetFs);
+    p = targetFs/commonFs;
+    q = Fs/commonFs;
+    I = resample(I, p, q);
+    Q = resample(Q, p, q);
+end
+Fs = targetFs;
+FsQ = targetFs;
 z = I + I_Q_SIGN*1j*Q;
-z = z(1:end-10e6);
+%z = z(1:end-10e6);
 timeS = (0:numel(z)-1)' / Fs;
 
 %% Completely unfiltered phase-derived range variation
-% This branch intentionally has no MATLAB low-pass, detrending,
-% downsampling, or band-pass filtering. It lets you compare with the
+% After the initial 48 kHz resampling, this branch has no additional
+% low-pass, detrending, downsampling, or band-pass filtering. Compare with the
 % lecture's unwrapped-phase FFT and inspect breathing harmonics.
 phaseRawRad = unwrap(angle(z));
 rangeRawM = phaseToRange * (phaseRawRad - phaseRawRad(1));
@@ -119,13 +132,14 @@ if any(~isfinite(vitalM))
 end
 
 %% Range variation plots
+%{
 figure('Name', 'Task 3 - unfiltered phase-derived range');
 plot(timeS, 1e3*rangeRawM, 'LineWidth', 1);
 grid on;
 xlabel('Time (s)');
 ylabel('Range variation (mm)');
 title('Unfiltered Low-IF CW range variation from unwrapped phase');
-
+%}
 figure('Name', 'Task 3 - phase-derived range');
 plot(timeS, 1e3*rangeM, 'LineWidth', 1);
 grid on;
@@ -140,31 +154,34 @@ xlabel('Time (s)');
 ylabel('Displacement (mm)');
 title([modeLabel '-band range variation']);
 
+
+
 %% FFTs: inspect the peaks
 % The first spectrum uses the complete phase-derived range variation. The
 % second uses the selected breathing or heart-rate band.
 [rawSpectrum, rawFreqAxis] = singleSidedSpectrum(rangeRawM, Fs);
+showBins = rawFreqAxis <= rawPlotMaxHz;
 [rangeSpectrum, rangeFreqAxis] = singleSidedSpectrum(rangeM, Fs);
 [vitalSpectrum, vitalFreqAxis] = singleSidedSpectrum(vitalM, FsSlow);
-
+%{
 figure('Name', 'Task 3 - unfiltered range spectrum');
-plot(rawFreqAxis, rawSpectrum, 'LineWidth', 1.2);
+plot(rawFreqAxis(showBins), rawSpectrum(showBins), 'LineWidth', 1.2);
 grid on;
 xlim([0 rawPlotMaxHz]);
 xlabel('Frequency (Hz)');
 ylabel('Normalised magnitude');
 title('FFT of unfiltered phase-derived range variation (DC removed)');
-
+%}
 rawSpectrumDb = 20*log10(rawSpectrum + eps);
 figure('Name', 'Task 3 - unfiltered range spectrum in dB');
-plot(rawFreqAxis, rawSpectrumDb, 'LineWidth', 1.2);
+plot(rawFreqAxis(showBins)*60, rawSpectrumDb(showBins), 'LineWidth', 1.2);
 grid on;
-xlim([0 rawPlotMaxHz]);
+xlim([0 rawPlotMaxHz*60]);
 ylim([-80 0]);
-xlabel('Frequency (Hz)');
+xlabel('Frequency (per min)');
 ylabel('Magnitude (dB, normalised)');
 title('FFT of unfiltered phase-derived range variation');
-
+%{
 figure('Name', ['Task 3 - range and ' lower(modeLabel) ' spectra']);
 tiledlayout(2,1);
 nexttile;
@@ -181,9 +198,10 @@ xlim([0 max(5, activeBandHz(2))]);
 xlabel('Frequency (Hz)');
 ylabel('Normalised magnitude');
 title(['FFT of ' lower(modeLabel) '-band range variation']);
-
+%}
 % Logarithmic magnitude view: dB reveals weaker spectral peaks next to
 % the dominant selected-band component. eps prevents log10(0).
+%{
 rangeSpectrumDb = 20*log10(rangeSpectrum + eps);
 vitalSpectrumDb = 20*log10(vitalSpectrum + eps);
 figure('Name', ['Task 3 - ' lower(modeLabel) ' spectra in dB']);
@@ -204,7 +222,8 @@ ylim([-80 0]);
 xlabel('Frequency (Hz)');
 ylabel('Magnitude (dB, normalised)');
 title(['FFT of ' lower(modeLabel) '-band range variation']);
-
+%}
+%{
 % The same spectra on a per-minute axis for directly reading a rate.
 figure('Name', ['Task 3 - ' lower(modeLabel) ' spectra per minute']);
 tiledlayout(2,1);
@@ -222,7 +241,7 @@ xlim([0 60*activeBandHz(2)]);
 xlabel(['Frequency (' rateUnit '/min)']);
 ylabel('Normalised magnitude');
 title(['FFT of ' lower(modeLabel) '-band range variation']);
-
+%}
 function [spectrum, f] = singleSidedSpectrum(signal, Fs)
     % The mean is removed only to suppress the DC bin; no frequency band
     % is selected here. The Hann window reduces spectral leakage.
