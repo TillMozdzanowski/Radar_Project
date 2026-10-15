@@ -76,6 +76,8 @@ class SweepController(threading.Thread):
 
                 time.sleep(0.01)
 
-            print("%.3f s  Burst complete" % time.time())
+            print("%.3f s  Burst %d/%d complete at %.6f GHz" % (
+                time.time(), step + 1, len(self.freqs), freq / 1e9
+            ))
 
             previous_freq = freq
